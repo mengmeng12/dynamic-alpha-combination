@@ -1,38 +1,38 @@
-# P4 首轮合成实验 · 2026-12-29
+# P4 · First weak-signal simulation
 
-## 运行前登记
+**2026-12-29 · The primary comparison did not establish a Ridge advantage.** With dense weak signals and high within-group correlation, the 60-month mean MSE difference (Lasso minus Ridge) was −0.001800 with a 95% interval of [−0.010136, 0.005414]. Both full models beat the zero forecast in this run.
 
-主比较为稠密弱信号、高相关情景下，全池 Lasso 月度 MSE 减全池 Ridge 月度 MSE。以连续 6 月配对移动块重抽 2,000 次，95% 区间下界不大于零则不主张 Ridge 占优。其他场景与筛选代价均为描述。种子 42，标签为无量纲合成量，零预测作基准。无交易和成本假设。重复列校正后固定参数的 Ridge 预测最大绝对差超过 1e-10 则停止归因。
+## Pre-run specification
 
-## 结果
+Compare full-set Lasso and Ridge on the high-correlation, dense weak-signal panel. Resample paired monthly differences 2,000 times using moving blocks of 6 months. Claim a Ridge advantage only if the lower 95% bound exceeds zero. Other scenarios and screening costs are descriptive. Use seed 42, dimensionless synthetic labels and a zero forecast. This trial models no trading costs or positions. Stop attribution if the maximum absolute Ridge prediction change after correcting duplicate columns exceeds 1e-10 at a fixed penalty.
 
-**主比较未通过。** 高相关、稠密弱信号下，60 个月平均 MSE 差为 −0.001800，95% 区间 [−0.010136, 0.005414]。两者均优于零预测，彼此差异仍不确定。
+## Results
 
-下表为 MSE 除以同情景零预测 MSE，低于 1 表示改善。筛选代价为筛后减全池的相对 MSE，正值表示筛选有损，按未舍入值计算。
+Model columns show MSE divided by the zero forecast’s MSE for that scenario. Values below 1 indicate improvement. Screening cost equals screened relative MSE minus full-set relative MSE, computed before rounding. Positive values mean screening hurt performance.
 
-| 生成情景 | 组内相关 | 零预测原始 MSE | Ridge | Lasso | 筛后 Ridge | 筛后 Lasso | Ridge 筛选代价 | Lasso 筛选代价 |
+| Scenario | Within-group correlation | Zero MSE | Ridge | Lasso | Screened Ridge | Screened Lasso | Ridge screening cost | Lasso screening cost |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| 稀疏强 | 0 | 1.007753 | 0.684586 | 0.671697 | 0.672049 | 0.670916 | −0.01254 | −0.00078 |
-| 稀疏强 | 0.8 | 1.007753 | 0.683272 | 0.671707 | 0.669992 | 0.671804 | −0.01328 | +0.00010 |
-| 稠密弱 | 0 | 0.949935 | 0.989228 | 0.993306 | 0.994675 | 0.997030 | +0.00545 | +0.00372 |
-| 稠密弱 | 0.8 | 0.960699 | 0.972464 | 0.970590 | 0.969675 | 0.970180 | −0.00279 | −0.00041 |
-| 纯噪声 | 0 | 0.957496 | 1.000002 | 1.000000 | 1.000083 | 1.000000 | +0.00008 | 0.00000 |
-| 纯噪声 | 0.8 | 0.957496 | 0.999866 | 1.000247 | 1.000126 | 1.000312 | +0.00026 | +0.00006 |
+| Sparse strong | 0 | 1.007753 | 0.684586 | 0.671697 | 0.672049 | 0.670916 | −0.01254 | −0.00078 |
+| Sparse strong | 0.8 | 1.007753 | 0.683272 | 0.671707 | 0.669992 | 0.671804 | −0.01328 | +0.00010 |
+| Dense weak | 0 | 0.949935 | 0.989228 | 0.993306 | 0.994675 | 0.997030 | +0.00545 | +0.00372 |
+| Dense weak | 0.8 | 0.960699 | 0.972464 | 0.970590 | 0.969675 | 0.970180 | −0.00279 | −0.00041 |
+| Pure noise | 0 | 0.957496 | 1.000002 | 1.000000 | 1.000083 | 1.000000 | +0.00008 | 0.00000 |
+| Pure noise | 0.8 | 0.957496 | 0.999866 | 1.000247 | 1.000126 | 1.000312 | +0.00026 | +0.00006 |
 
-稠密弱信号下，筛选代价随相关情景变号。纯噪声也出现略低于 1 的数值，说明单次微小改善不足以证明有效。
+For dense weak signals the cost of screening changed sign across correlation settings. Even pure noise produced values just below 1, illustrating why small gains in one run are inconclusive.
 
-## 方法与复核
+## Methods and reproduction
 
-- 每情景 120 个合成月，每月 24 行、48 个高斯特征，每 8 列共享一个组内冲击。各情景共用随机数。稀疏情景前两列有效，稠密情景全部有效。信号按理论方差归一，分别占标签方差 30%、3% 和 0%。稀疏情景两列恰好异号，公共冲击抵消，归一后两种相关设定标签相同。
-- 前 60 个月用于初始训练与验证，后 60 个月逐年扩窗预测。第 t 月标签在 t+1 月决策后才到期。每次拟合留出一个月间隔。内层以最近已到期的两个完整 12 月窗口验证，训练窗独立按月度 Rank ICIR 绝对值 ≥0.20 筛选，空集预测零，训练窗标准化。两模型均无截距，每个窗口各验 9 个对数等距惩罚值，Ridge 从 1000 到 0.001，Lasso 从 1 到 0.001。选平均验证 MSE 最低者。
-- 复制首列使原系数可分摊到两列，平方惩罚减半。全池 Ridge 固定所选参数，直接复制引起最大预测差 0.08294。标准化后将两份各除以 √2，最大差 4.67×10⁻¹⁵ 以内，负对照通过。
-- 环境使用 NumPy 2.1.3、SciPy 1.15.3、scikit-learn 1.6.1、threadpoolctl 3.5.0。5 项测试通过，覆盖标签到期、未来特征隔离、重复列、秩筛选和空集。
+- Each scenario has 120 synthetic months, 24 rows per month and 48 Gaussian features. Each group of 8 features shares a shock. The scenarios use common random numbers. Only the first two columns carry signal in the sparse case. All columns carry signal in the dense case. We normalize by theoretical variance so that signal accounts for 30%, 3% or 0% of label variance. The two sparse coefficients have opposite signs, so the common shock cancels and the normalized labels coincide across correlation settings.
+- Use the first 60 months for initial training and validation and predict the remaining 60 months with annual expanding windows. Month t’s label matures after the decision in t+1. Leave a one-month gap for every fit. Validate on the two latest fully mature 12-month windows. Within each training window, screen on absolute monthly rank ICIR ≥ 0.20 and standardize on training data. Predict zero for an empty set. Both models omit the intercept. Test 9 log-spaced penalties per model per window, from 1000 to 0.001 for Ridge and 1 to 0.001 for Lasso. Minimize mean validation MSE.
+- Duplicating the first feature lets Ridge split its coefficient and halve its squared penalty. Holding the selected full-model penalty fixed, raw duplication changed predictions by up to 0.08294. Dividing both standardized copies by √2 reduced the maximum difference below 4.67 × 10⁻¹⁵. The negative control passed.
+- The environment used NumPy 2.1.3, SciPy 1.15.3, scikit-learn 1.6.1 and threadpoolctl 3.5.0. Five tests passed, covering label maturity, isolation of future features, duplication, rank screening and the empty set.
 
 ```sh
 python -B -m unittest -v test_weak_signals
 python -B weak_signals.py
 ```
 
-## 局限
+## Limits
 
-单一种子、静态系数、跨月独立冲击，分块区间仅反映本条预测路径内的不确定性。稀疏性和强度同时变化，不能拆分二者影响。首轮未运行 Shapley、真实 F15 剔除或交易实验。下一步固定信号强度，跨种子比较稀疏性和相关性，检查筛选代价能否重现。
+The simulation uses one seed, static coefficients and independent monthly shocks. The block interval measures uncertainty within this forecast path. Signal strength varies with sparsity, so their effects cannot be separated. Shapley allocation, historical F15 removal and trading tests remain pending. Next, hold signal strength fixed and vary sparsity and correlation across seeds to check whether the screening costs persist.

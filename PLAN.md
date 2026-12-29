@@ -1,17 +1,17 @@
-# P4 · 动态因子组合
+# P4 · Dynamic alpha combination
 
-单因子筛选何时会丢失组合信息？以下为待验证计划。
+When does screening individual factors discard information that a joint forecast can use?
 
-## 首个实验
+## Study design
 
-模拟稀疏强信号、稠密弱信号与纯噪声，改变共线性。固定种子、样本、训练和调参预算。Ridge、Lasso 分别在全池、按 ICIR 筛选、删除单项或家族后重训。对照为零预测、等权、历史 IC/ICIR 和 OLS。按时间嵌套验证，仅用训练窗缩放、筛选与定权。筛空则空仓。
+Simulate sparse strong signals, dense weak signals and pure noise at different levels of collinearity. Hold the seed, observations, training schedule and tuning budget fixed. Refit Ridge and Lasso on the full set, after ICIR screening and after dropping a feature or a family. Compare with zero, equal weighting, historical IC or ICIR weights and ordinary least squares. Use nested chronological validation. Estimate scaling, screens and weights on training windows only. Hold cash when no feature survives.
 
-## 证据与失败条件
+## Evaluation and stopping rules
 
-主指标为删项后减去全池的样本外月均 MSE 差。按连续月份分块，95% 区间下界不大于零则不主张增量。另报相对零预测的误差、Rank IC、权重稳定性和同风险、同换手预算下的净收益。净收益无改善则不升级交易用途。
+For factor ablation, the primary metric is mean monthly out-of-sample MSE after removal minus full-model MSE. Use contiguous blocks of months. Withhold claims of incremental value if the 95% lower bound is at or below zero. Report errors relative to zero forecasts, rank IC, weight stability and net returns under common risk and turnover budgets. A trading application requires better net returns.
 
-用合作博弈 Shapley 值分摊各加入顺序下的误差改善，另查全池删 F15 的影响。负对照将标准化列换成两份各除以 √2 的副本。固定惩罚后 Ridge 预测若超出预设数值容差，暂停归因。
+Use cooperative-game Shapley values to allocate error reductions across feature orderings. Separately measure the loss from removing F15 from the full set. As a negative control, replace one standardized column with two copies divided by √2. Fix the penalty. Pause attribution if the Ridge predictions differ beyond the stated tolerance.
 
-## 交接
+## Dependencies
 
-真实月度方案待冻结。1990–2009 开发，2010–2017 已看，仅作复核。先按证券键和决策时点核对 P1 特征、可用时刻与独立标签，再接 P3 样本外五档概率及对照。仅用已到期标签校准收益。P2 单列成本。向 P5 交月度预期收益、单位、不确定性、预测可用时刻、入退场、标签到期、训练截止和模型版本，仅供月度诊断。
+Freeze the historical monthly design before review. Use 1990–2009 for development and the previously seen 2010–2017 period for review only. Match P1 features, availability and separate labels by security and decision time. Then ingest P3’s out-of-sample quintile probabilities and controls. Calibrate returns on mature labels only. P2 supplies costs separately. Send P5 monthly expected returns, units, uncertainty, forecast availability, entry, exit, label maturity, training cutoff and model version for monthly diagnostics only.
